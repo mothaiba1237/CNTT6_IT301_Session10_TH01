@@ -1,3 +1,7 @@
+
+"""Module quản lý tin nhắn và chức năng Undo, Redo."""
+
+
 class ArrayStack:
     """Ngăn xếp sử dụng list, đỉnh nằm ở cuối list."""
 
@@ -25,7 +29,7 @@ class ArrayStack:
 
 
 class Draft:
-    """Quản lý nội dung tin nhắn và lịch sử thao tác."""
+    """Lớp quản lý nội dung tin nhắn."""
 
     def __init__(self):
         self.words = []
@@ -33,37 +37,40 @@ class Draft:
         self.redo_stack = ArrayStack()
 
     def text(self):
-        if not self.words:
+        if self.words == []:
             return "(trống)"
         return " ".join(self.words)
 
 
 def type_word(draft, word):
-    # Loại bỏ khoảng trắng ở đầu và cuối.
+    # Xóa khoảng trắng ở đầu và cuối.
     word = word.strip()
 
-    # Kiểm tra dữ liệu nhập.
-    if not word or len(word) > 20 or any(char.isspace() for char in word):
+    # Kiểm tra từ hợp lệ.
+    if not word or len(word) > 20 or any(c.isspace() for c in word):
         raise ValueError("Mỗi lần gõ một từ, 1 đến 20 ký tự")
 
-    # Thêm từ và lưu thao tác.
+    # Thêm từ vào tin nhắn.
     draft.words.append(word)
+
+    # Lưu thao tác để có thể hoàn tác.
     draft.undo_stack.push(("gõ", word))
 
-    # Thao tác mới xóa lịch sử làm lại.
+    # Thao tác mới làm mất lịch sử làm lại.
     draft.redo_stack = ArrayStack()
 
     return word
 
 
 def delete_word(draft):
+    # Không cho xóa khi tin nhắn rỗng.
     if not draft.words:
         raise ValueError("Tin nhắn đang trống")
 
-    # Xóa từ cuối.
+    # Lấy và xóa từ cuối.
     word = draft.words.pop()
 
-    # Lưu thao tác để hoàn tác.
+    # Lưu thao tác xóa.
     draft.undo_stack.push(("xóa", word))
 
     # Xóa lịch sử làm lại.
@@ -73,6 +80,7 @@ def delete_word(draft):
 
 
 def undo(draft):
+    # Kiểm tra lịch sử hoàn tác.
     if draft.undo_stack.is_empty():
         raise ValueError("Không có thao tác để hoàn tác")
 
@@ -90,6 +98,7 @@ def undo(draft):
 
 
 def redo(draft):
+    # Kiểm tra lịch sử làm lại.
     if draft.redo_stack.is_empty():
         raise ValueError("Không có thao tác để làm lại")
 
@@ -100,7 +109,7 @@ def redo(draft):
     else:
         draft.words.pop()
 
-    # Chuyển thao tác trở lại Stack hoàn tác.
+    # Chuyển thao tác về Stack hoàn tác.
     draft.undo_stack.push((action, word))
 
     return action, word

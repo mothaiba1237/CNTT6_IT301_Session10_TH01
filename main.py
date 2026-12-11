@@ -1,3 +1,6 @@
+
+"""Chương trình Zalo - Soạn tin nhắn."""
+
 from soan_tin import Draft, type_word, delete_word, undo, redo
 
 
@@ -14,11 +17,15 @@ def show_menu():
 def main():
     draft = Draft()
 
-    # Nội dung ban đầu của tin nhắn.
-    draft.words = ["Chào", "anh", "Hùng"]
+    # Tạo tin nhắn ban đầu bằng các thao tác gõ.
+    # Các từ ban đầu cũng được lưu trong lịch sử Undo.
+    type_word(draft, "Chào")
+    type_word(draft, "anh")
+    type_word(draft, "Hùng")
 
     while True:
         show_menu()
+
         choice = input("Chọn chức năng (1-6): ").strip()
 
         if choice == "1":
@@ -65,7 +72,9 @@ def main():
             break
 
         else:
-            print("Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 6.")
+            print(
+                "Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 6."
+            )
 
 
 if __name__ == "__main__":
