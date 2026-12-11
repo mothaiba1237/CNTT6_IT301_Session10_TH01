@@ -17,15 +17,13 @@ def show_menu():
 def main():
     draft = Draft()
 
-    # Tạo tin nhắn ban đầu bằng các thao tác gõ.
-    # Các từ ban đầu cũng được lưu trong lịch sử Undo.
+    # Gõ tin nhắn ban đầu và lưu lịch sử thao tác.
     type_word(draft, "Chào")
     type_word(draft, "anh")
     type_word(draft, "Hùng")
 
     while True:
         show_menu()
-
         choice = input("Chọn chức năng (1-6): ").strip()
 
         if choice == "1":

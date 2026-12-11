@@ -1,5 +1,5 @@
 
-"""Module quản lý tin nhắn và chức năng Undo, Redo."""
+"""Module quản lý tin nhắn và Undo/Redo."""
 
 
 class ArrayStack:
@@ -29,7 +29,7 @@ class ArrayStack:
 
 
 class Draft:
-    """Lớp quản lý nội dung tin nhắn."""
+    """Quản lý nội dung tin nhắn."""
 
     def __init__(self):
         self.words = []
@@ -37,40 +37,40 @@ class Draft:
         self.redo_stack = ArrayStack()
 
     def text(self):
-        if self.words == []:
+        if not self.words:
             return "(trống)"
         return " ".join(self.words)
 
 
 def type_word(draft, word):
-    # Xóa khoảng trắng ở đầu và cuối.
+    # Bỏ khoảng trắng ở đầu và cuối.
     word = word.strip()
 
-    # Kiểm tra từ hợp lệ.
+    # Kiểm tra dữ liệu nhập.
     if not word or len(word) > 20 or any(c.isspace() for c in word):
         raise ValueError("Mỗi lần gõ một từ, 1 đến 20 ký tự")
 
     # Thêm từ vào tin nhắn.
     draft.words.append(word)
 
-    # Lưu thao tác để có thể hoàn tác.
+    # Lưu thao tác gõ vào Stack hoàn tác.
     draft.undo_stack.push(("gõ", word))
 
-    # Thao tác mới làm mất lịch sử làm lại.
+    # Thao tác mới xóa lịch sử làm lại.
     draft.redo_stack = ArrayStack()
 
     return word
 
 
 def delete_word(draft):
-    # Không cho xóa khi tin nhắn rỗng.
+    # Kiểm tra tin nhắn rỗng.
     if not draft.words:
         raise ValueError("Tin nhắn đang trống")
 
-    # Lấy và xóa từ cuối.
+    # Xóa từ cuối.
     word = draft.words.pop()
 
-    # Lưu thao tác xóa.
+    # Lưu thao tác xóa để có thể hoàn tác.
     draft.undo_stack.push(("xóa", word))
 
     # Xóa lịch sử làm lại.
