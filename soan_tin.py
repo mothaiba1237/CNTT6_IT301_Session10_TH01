@@ -1,5 +1,5 @@
 class ArrayStack:
-    """Ngăn xếp sử dụng list, đỉnh nằm ở cuối."""
+    """Ngăn xếp sử dụng list, đỉnh nằm ở cuối list."""
 
     def __init__(self):
         self._items = []
@@ -25,7 +25,7 @@ class ArrayStack:
 
 
 class Draft:
-    """Lưu nội dung tin nhắn và lịch sử thao tác."""
+    """Quản lý nội dung tin nhắn và lịch sử thao tác."""
 
     def __init__(self):
         self.words = []
@@ -39,12 +39,14 @@ class Draft:
 
 
 def type_word(draft, word):
-    # Loại bỏ khoảng trắng thừa ở hai đầu.
+    # Loại bỏ khoảng trắng ở đầu và cuối.
     word = word.strip()
 
-    if not word or len(word) > 20 or any(c.isspace() for c in word):
+    # Kiểm tra dữ liệu nhập.
+    if not word or len(word) > 20 or any(char.isspace() for char in word):
         raise ValueError("Mỗi lần gõ một từ, 1 đến 20 ký tự")
 
+    # Thêm từ và lưu thao tác.
     draft.words.append(word)
     draft.undo_stack.push(("gõ", word))
 
@@ -58,8 +60,13 @@ def delete_word(draft):
     if not draft.words:
         raise ValueError("Tin nhắn đang trống")
 
+    # Xóa từ cuối.
     word = draft.words.pop()
+
+    # Lưu thao tác để hoàn tác.
     draft.undo_stack.push(("xóa", word))
+
+    # Xóa lịch sử làm lại.
     draft.redo_stack = ArrayStack()
 
     return word
@@ -76,6 +83,7 @@ def undo(draft):
     else:
         draft.words.append(word)
 
+    # Chuyển thao tác sang Stack làm lại.
     draft.redo_stack.push((action, word))
 
     return action, word
@@ -92,6 +100,7 @@ def redo(draft):
     else:
         draft.words.pop()
 
+    # Chuyển thao tác trở lại Stack hoàn tác.
     draft.undo_stack.push((action, word))
 
     return action, word

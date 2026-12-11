@@ -14,7 +14,7 @@ def show_menu():
 def main():
     draft = Draft()
 
-    # Tin nhắn ban đầu, không tính là thao tác Undo.
+    # Nội dung ban đầu của tin nhắn.
     draft.words = ["Chào", "anh", "Hùng"]
 
     while True:
@@ -37,8 +37,8 @@ def main():
             try:
                 word = delete_word(draft)
                 print(f'Đã xóa "{word}". Tin nhắn: {draft.text()}')
-            except ValueError as error:
-                print("Lỗi:", error)
+            except ValueError:
+                print("Lỗi: Tin nhắn đang trống")
 
         elif choice == "4":
             try:
@@ -48,7 +48,7 @@ def main():
                     f'Tin nhắn: {draft.text()}'
                 )
             except ValueError as error:
-                print("Lỗi:", error)
+                print(f"Lỗi: {error}")
 
         elif choice == "5":
             try:
@@ -58,7 +58,7 @@ def main():
                     f'Tin nhắn: {draft.text()}'
                 )
             except ValueError as error:
-                print("Lỗi:", error)
+                print(f"Lỗi: {error}")
 
         elif choice == "6":
             print("Đã lưu bản nháp. Tạm biệt!")
