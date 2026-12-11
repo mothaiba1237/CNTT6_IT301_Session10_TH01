@@ -1,61 +1,59 @@
+
 # PHÂN TÍCH – ZALO DRAFT UNDO CLI
 
-## 1. Phân tích chức năng
+## 1. Chức năng và Input/Output
 
-Chương trình mô phỏng việc soạn tin nhắn, cho phép thêm từ, xóa từ cuối, hoàn tác và làm lại.
-
-| Chức năng | Input | Output |
+| Chức năng | Input | Output / xử lý |
 |---|---|---|
-| Xem tin nhắn | Không | Hiển thị tin nhắn |
-| Gõ một từ | Từ cần thêm | Tin nhắn sau khi thêm |
-| Xóa từ cuối | Không | Tin nhắn sau khi xóa |
-| Hoàn tác | Không | Khôi phục thao tác trước |
-| Làm lại | Không | Thực hiện lại thao tác |
-| Thoát | Chọn 6 | Kết thúc chương trình |
+| Xem tin nhắn | Không | Hiển thị nội dung hiện tại; rỗng thì hiện `(trống)`. |
+| Gõ một từ | Chuỗi từ 1–20 ký tự | Thêm từ vào cuối và lưu lịch sử. |
+| Xóa từ cuối | Không | Xóa và trả về từ cuối; nếu rỗng thì báo lỗi. |
+| Hoàn tác | Không | Đảo ngược thao tác gần nhất. |
+| Làm lại | Không | Thực hiện lại thao tác vừa hoàn tác. |
+| Thoát | Chọn 6 | Kết thúc chương trình. |
 
-Các trường hợp cần chú ý:
+Các trường hợp cần xử lý:
+- Từ rỗng, chỉ có khoảng trắng, chứa khoảng trắng ở giữa hoặc dài hơn 20 ký tự: báo lỗi.
+- Xóa khi tin nhắn trống: báo lỗi.
+- Undo khi Stack rỗng: báo không có thao tác để hoàn tác.
+- Redo khi Stack rỗng: báo không có thao tác để làm lại.
+- Có thao tác mới sau Undo: xóa lịch sử Redo.
+- Tin nhắn không còn từ nào: hiển thị `(trống)`.
 
-- Không cho nhập từ rỗng, có khoảng trắng hoặc dài hơn 20 ký tự.
-- Không cho xóa khi tin nhắn trống.
-- Không Undo khi lịch sử hoàn tác rỗng.
-- Không Redo khi lịch sử làm lại rỗng.
-- Khi có thao tác mới sau Undo, phải xóa lịch sử Redo.
-- Khi tin nhắn không còn từ nào thì hiển thị `(trống)`.
+## 2. Cách tổ chức và luồng xử lý
 
-## 2. Luồng xử lý
+Lớp Draft lưu danh sách từ hiện tại cùng hai Stack là undo_stack và redo_stack.
 
-1. Khởi tạo tin nhắn `Chào anh Hùng`.
-2. Tạo hai Stack là Undo và Redo.
-3. Người dùng chọn chức năng trên menu.
-4. Khi gõ hoặc xóa từ, lưu thao tác vào Undo và xóa Redo.
-5. Khi Undo, lấy thao tác gần nhất và đảo ngược nó.
-6. Khi Redo, thực hiện lại thao tác vừa Undo.
-7. Chọn 6 để kết thúc.
+Mỗi thao tác gõ hoặc xóa được lưu dưới dạng cặp (loại thao tác, từ) vào Undo.
 
-## 3. Minh họa hai ngăn xếp
+Khi Undo, chương trình lấy thao tác gần nhất, đảo ngược thao tác đó rồi chuyển sang Redo.
+
+Khi Redo, chương trình thực hiện lại thao tác và chuyển nó về Undo.
+
+Nếu người dùng gõ hoặc xóa từ mới, lịch sử Redo sẽ bị xóa vì thao tác mới đã tạo ra một nhánh lịch sử khác.
+
+## 3. Minh họa hai Stack
 
 Quy ước: phần tử bên phải là đỉnh Stack.
 
-| Thao tác | Tin nhắn | Undo | Redo |
+| Bước | Tin nhắn | Undo (đáy → đỉnh) | Redo (đáy → đỉnh) |
 |---|---|---|---|
-| Ban đầu | Chào anh Hùng | Rỗng | Rỗng |
-| Xóa Hùng | Chào anh | [Xóa Hùng] | Rỗng |
-| Gõ Lan | Chào anh Lan | [Xóa Hùng, Gõ Lan] | Rỗng |
-| Undo | Chào anh | [Xóa Hùng] | [Gõ Lan] |
+| Khởi tạo | Chào anh Hùng | Gõ(Chào), Gõ(anh), Gõ(Hùng) | Rỗng |
+| Xóa Hùng | Chào anh | Gõ(Chào), Gõ(anh), Gõ(Hùng), Xóa(Hùng) | Rỗng |
+| Gõ Lan | Chào anh Lan | Gõ(Chào), Gõ(anh), Gõ(Hùng), Xóa(Hùng), Gõ(Lan) | Rỗng |
+| Undo gõ Lan | Chào anh | Gõ(Chào), Gõ(anh), Gõ(Hùng), Xóa(Hùng) | Gõ(Lan) |
 
-Khi làm lại, thao tác Gõ Lan được lấy từ Redo và chuyển về Undo.
+Khi Undo thao tác xóa Hùng, chương trình thêm Hùng trở lại tin nhắn và chuyển thao tác sang Redo.
 
-## 4. Phân tích độ phức tạp
+## 4. Vì sao đặt đỉnh Stack ở cuối list?
 
-Chương trình sử dụng list của Python để cài đặt Stack, với đỉnh nằm ở cuối danh sách.
-
-| Thao tác | Đỉnh ở cuối | Đỉnh ở đầu |
+| Thao tác | Đỉnh ở cuối list | Đỉnh ở đầu list |
 |---|---|---|
-| Push | O(1) trung bình | O(n) |
-| Pop | O(1) | O(n) |
+| push | O(1) trung bình | O(n) |
+| pop | O(1) | O(n) |
 
-Đặt đỉnh ở cuối giúp thêm và lấy phần tử nhanh hơn vì không cần dịch chuyển các phần tử còn lại.
+Đặt đỉnh ở cuối giúp sử dụng append() và pop() trực tiếp, không cần dịch chuyển các phần tử còn lại. Vì vậy cách này tiết kiệm thời gian hơn.
 
 ## 5. Kết luận
 
-Hai Stack giúp quản lý lịch sử thao tác theo nguyên tắc LIFO (vào sau, ra trước). Nhờ đó, chương trình có thể Undo và Redo chính xác, đồng thời xử lý được trường hợp người dùng thay đổi nội dung sau khi hoàn tác.
+Hai Stack giúp quản lý lịch sử theo nguyên tắc LIFO (vào sau, ra trước). Nhờ đó chương trình có thể hoàn tác và làm lại chính xác cả thao tác gõ lẫn xóa từ.

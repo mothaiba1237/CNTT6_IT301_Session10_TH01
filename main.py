@@ -1,5 +1,5 @@
 
-from soan_tin import Draft
+from soan_tin import Draft, type_word, delete_word, undo, redo
 
 
 def show_menu():
@@ -15,7 +15,11 @@ def show_menu():
 
 def main():
     # Khởi tạo tin nhắn ban đầu.
-    draft = Draft("Chào anh Hùng")
+    draft = Draft()
+
+    # Thêm nội dung ban đầu thông qua các thao tác gõ.
+    for word in ("Chào", "anh", "Hùng"):
+        type_word(draft, word)
 
     while True:
         show_menu()
@@ -23,28 +27,56 @@ def main():
         choice = input("Chọn chức năng (1-6): ").strip()
 
         if choice == "1":
-            print(f"Tin nhắn: {draft.get_message()}")
+            print(f"Tin nhắn: {draft.text()}")
 
         elif choice == "2":
             word = input("Từ: ")
-            result = draft.type_word(word)
-            print(result)
+
+            try:
+                type_word(draft, word)
+                print(f"Tin nhắn: {draft.text()}")
+            except ValueError as error:
+                print(f"Lỗi: {error}")
 
         elif choice == "3":
-            print(draft.delete_last_word())
+            try:
+                deleted = delete_word(draft)
+                print(
+                    f'Đã xóa "{deleted}". '
+                    f'Tin nhắn: {draft.text()}'
+                )
+            except ValueError:
+                print("Lỗi: Tin nhắn đang trống")
 
         elif choice == "4":
-            print(draft.undo())
+            try:
+                action, word = undo(draft)
+                print(
+                    f'Đã hoàn tác ({action} "{word}"). '
+                    f'Tin nhắn: {draft.text()}'
+                )
+            except ValueError:
+                print("Lỗi: Không có thao tác để hoàn tác")
 
         elif choice == "5":
-            print(draft.redo())
+            try:
+                action, word = redo(draft)
+                print(
+                    f'Đã làm lại ({action} "{word}"). '
+                    f'Tin nhắn: {draft.text()}'
+                )
+            except ValueError:
+                print("Lỗi: Không có thao tác để làm lại")
 
         elif choice == "6":
-            print("Đã thoát chương trình.")
+            print("Đã lưu bản nháp. Tạm biệt!")
             break
 
         else:
-            print("Lỗi: Vui lòng chọn chức năng từ 1 đến 6")
+            print(
+                "Lựa chọn không hợp lệ, "
+                "vui lòng nhập số từ 1 đến 6."
+            )
 
 
 if __name__ == "__main__":
