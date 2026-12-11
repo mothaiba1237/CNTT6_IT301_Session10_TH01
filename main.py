@@ -1,4 +1,4 @@
-from soan_tin import Draft
+from soan_tin import Draft, type_word, delete_word, undo, redo
 
 
 def show_menu():
@@ -14,37 +14,58 @@ def show_menu():
 def main():
     draft = Draft()
 
+    # Tin nhắn ban đầu, không tính là thao tác Undo.
+    draft.words = ["Chào", "anh", "Hùng"]
+
     while True:
         show_menu()
-
         choice = input("Chọn chức năng (1-6): ").strip()
 
         if choice == "1":
-            print("Tin nhắn:", draft.get_message())
+            print("Tin nhắn:", draft.text())
 
         elif choice == "2":
             word = input("Từ: ")
-            result = draft.type_word(word)
-            print(result)
+
+            try:
+                type_word(draft, word)
+                print("Tin nhắn:", draft.text())
+            except ValueError:
+                print("Lỗi: Mỗi lần gõ một từ, 1 đến 20 ký tự")
 
         elif choice == "3":
-            result = draft.delete_last_word()
-            print(result)
+            try:
+                word = delete_word(draft)
+                print(f'Đã xóa "{word}". Tin nhắn: {draft.text()}')
+            except ValueError as error:
+                print("Lỗi:", error)
 
         elif choice == "4":
-            result = draft.undo()
-            print(result)
+            try:
+                action, word = undo(draft)
+                print(
+                    f'Đã hoàn tác ({action} "{word}"). '
+                    f'Tin nhắn: {draft.text()}'
+                )
+            except ValueError as error:
+                print("Lỗi:", error)
 
         elif choice == "5":
-            result = draft.redo()
-            print(result)
+            try:
+                action, word = redo(draft)
+                print(
+                    f'Đã làm lại ({action} "{word}"). '
+                    f'Tin nhắn: {draft.text()}'
+                )
+            except ValueError as error:
+                print("Lỗi:", error)
 
         elif choice == "6":
-            print("Đã thoát chương trình.")
+            print("Đã lưu bản nháp. Tạm biệt!")
             break
 
         else:
-            print("Lỗi: Chức năng không hợp lệ")
+            print("Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 6.")
 
 
 if __name__ == "__main__":
