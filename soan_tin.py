@@ -1,115 +1,127 @@
 
-"""Module quản lý tin nhắn và Undo/Redo."""
-
-
 class ArrayStack:
-    """Ngăn xếp sử dụng list, đỉnh nằm ở cuối list."""
+    """Ngăn xếp sử dụng list, đỉnh nằm ở cuối danh sách."""
 
     def __init__(self):
-        self._items = []
+        self.items = []
 
-    def push(self, value):
-        self._items.append(value)
+    def push(self, item):
+        """Thêm phần tử vào đỉnh Stack."""
+        self.items.append(item)
 
     def pop(self):
+        """Lấy phần tử ở đỉnh Stack."""
         if self.is_empty():
             raise IndexError("ngăn xếp rỗng")
-        return self._items.pop()
+        return self.items.pop()
 
     def peek(self):
+        """Xem phần tử ở đỉnh nhưng không lấy ra."""
         if self.is_empty():
             raise IndexError("ngăn xếp rỗng")
-        return self._items[-1]
+        return self.items[-1]
 
     def is_empty(self):
-        return len(self._items) == 0
+        return len(self.items) == 0
 
     def size(self):
-        return len(self._items)
+        return len(self.items)
 
 
 class Draft:
-    """Quản lý nội dung tin nhắn."""
+    """Quản lý nội dung tin nhắn và lịch sử Undo/Redo."""
 
-    def __init__(self):
-        self.words = []
+    def __init__(self, initial_text="Chào anh Hùng"):
+        self.words = initial_text.split()
         self.undo_stack = ArrayStack()
         self.redo_stack = ArrayStack()
 
-    def text(self):
+    def get_message(self):
+        """Lấy nội dung tin nhắn hiện tại."""
         if not self.words:
             return "(trống)"
         return " ".join(self.words)
 
+    def type_word(self, word):
+        """Thêm một từ vào cuối tin nhắn."""
+        if not isinstance(word, str) or not word:
+            return "Lỗi: Từ không được để trống"
 
-def type_word(draft, word):
-    # Bỏ khoảng trắng ở đầu và cuối.
-    word = word.strip()
+        if len(word) > 20:
+            return "Lỗi: Từ không được dài hơn 20 ký tự"
 
-    # Kiểm tra dữ liệu nhập.
-    if not word or len(word) > 20 or any(c.isspace() for c in word):
-        raise ValueError("Mỗi lần gõ một từ, 1 đến 20 ký tự")
+        if any(char.isspace() for char in word):
+            return "Lỗi: Từ không được chứa khoảng trắng"
 
-    # Thêm từ vào tin nhắn.
-    draft.words.append(word)
+        self.words.append(word)
 
-    # Lưu thao tác gõ vào Stack hoàn tác.
-    draft.undo_stack.push(("gõ", word))
+        # Lưu thao tác để có thể Undo.
+        self.undo_stack.push(("type", word))
 
-    # Thao tác mới xóa lịch sử làm lại.
-    draft.redo_stack = ArrayStack()
+        # Thao tác mới làm mất lịch sử Redo.
+        self.redo_stack = ArrayStack()
 
-    return word
+        return f'Tin nhắn: {self.get_message()}'
 
+    def delete_last_word(self):
+        """Xóa từ cuối cùng trong tin nhắn."""
+        if not self.words:
+            return "Lỗi: Không có từ để xóa"
 
-def delete_word(draft):
-    # Kiểm tra tin nhắn rỗng.
-    if not draft.words:
-        raise ValueError("Tin nhắn đang trống")
+        deleted_word = self.words.pop()
 
-    # Xóa từ cuối.
-    word = draft.words.pop()
+        # Lưu từ đã xóa để có thể khôi phục.
+        self.undo_stack.push(("delete", deleted_word))
 
-    # Lưu thao tác xóa để có thể hoàn tác.
-    draft.undo_stack.push(("xóa", word))
+        self.redo_stack = ArrayStack()
 
-    # Xóa lịch sử làm lại.
-    draft.redo_stack = ArrayStack()
+        return (
+            f'Đã xóa "{deleted_word}". '
+            f'Tin nhắn: {self.get_message()}'
+        )
 
-    return word
+    def undo(self):
+        """Hoàn tác thao tác gần nhất."""
+        if self.undo_stack.is_empty():
+            return "Lỗi: Không có thao tác để hoàn tác"
 
+        action, word = self.undo_stack.pop()
 
-def undo(draft):
-    # Kiểm tra lịch sử hoàn tác.
-    if draft.undo_stack.is_empty():
-        raise ValueError("Không có thao tác để hoàn tác")
+        if action == "type":
+            # Hoàn tác gõ từ: xóa từ vừa gõ.
+            self.words.pop()
+            description = f'gõ "{word}"'
 
-    action, word = draft.undo_stack.pop()
+        else:
+            # Hoàn tác xóa: thêm lại từ đã xóa.
+            self.words.append(word)
+            description = f'xóa "{word}"'
 
-    if action == "gõ":
-        draft.words.pop()
-    else:
-        draft.words.append(word)
+        self.redo_stack.push((action, word))
 
-    # Chuyển thao tác sang Stack làm lại.
-    draft.redo_stack.push((action, word))
+        return (
+            f'Đã hoàn tác ({description}). '
+            f'Tin nhắn: {self.get_message()}'
+        )
 
-    return action, word
+    def redo(self):
+        """Làm lại thao tác vừa hoàn tác."""
+        if self.redo_stack.is_empty():
+            return "Lỗi: Không có thao tác để làm lại"
 
+        action, word = self.redo_stack.pop()
 
-def redo(draft):
-    # Kiểm tra lịch sử làm lại.
-    if draft.redo_stack.is_empty():
-        raise ValueError("Không có thao tác để làm lại")
+        if action == "type":
+            self.words.append(word)
+            description = f'gõ "{word}"'
 
-    action, word = draft.redo_stack.pop()
+        else:
+            self.words.pop()
+            description = f'xóa "{word}"'
 
-    if action == "gõ":
-        draft.words.append(word)
-    else:
-        draft.words.pop()
+        self.undo_stack.push((action, word))
 
-    # Chuyển thao tác về Stack hoàn tác.
-    draft.undo_stack.push((action, word))
-
-    return action, word
+        return (
+            f'Đã làm lại ({description}). '
+            f'Tin nhắn: {self.get_message()}'
+        )

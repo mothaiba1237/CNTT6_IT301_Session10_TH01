@@ -1,10 +1,9 @@
 
-"""Chương trình Zalo - Soạn tin nhắn."""
-
-from soan_tin import Draft, type_word, delete_word, undo, redo
+from soan_tin import Draft
 
 
 def show_menu():
+    """Hiển thị menu chính."""
     print("\n===== ZALO - SOẠN TIN NHẮN =====")
     print("1. Xem tin nhắn")
     print("2. Gõ một từ")
@@ -15,64 +14,37 @@ def show_menu():
 
 
 def main():
-    draft = Draft()
-
-    # Gõ tin nhắn ban đầu và lưu lịch sử thao tác.
-    type_word(draft, "Chào")
-    type_word(draft, "anh")
-    type_word(draft, "Hùng")
+    # Khởi tạo tin nhắn ban đầu.
+    draft = Draft("Chào anh Hùng")
 
     while True:
         show_menu()
+
         choice = input("Chọn chức năng (1-6): ").strip()
 
         if choice == "1":
-            print("Tin nhắn:", draft.text())
+            print(f"Tin nhắn: {draft.get_message()}")
 
         elif choice == "2":
             word = input("Từ: ")
-
-            try:
-                type_word(draft, word)
-                print("Tin nhắn:", draft.text())
-            except ValueError:
-                print("Lỗi: Mỗi lần gõ một từ, 1 đến 20 ký tự")
+            result = draft.type_word(word)
+            print(result)
 
         elif choice == "3":
-            try:
-                word = delete_word(draft)
-                print(f'Đã xóa "{word}". Tin nhắn: {draft.text()}')
-            except ValueError:
-                print("Lỗi: Tin nhắn đang trống")
+            print(draft.delete_last_word())
 
         elif choice == "4":
-            try:
-                action, word = undo(draft)
-                print(
-                    f'Đã hoàn tác ({action} "{word}"). '
-                    f'Tin nhắn: {draft.text()}'
-                )
-            except ValueError as error:
-                print(f"Lỗi: {error}")
+            print(draft.undo())
 
         elif choice == "5":
-            try:
-                action, word = redo(draft)
-                print(
-                    f'Đã làm lại ({action} "{word}"). '
-                    f'Tin nhắn: {draft.text()}'
-                )
-            except ValueError as error:
-                print(f"Lỗi: {error}")
+            print(draft.redo())
 
         elif choice == "6":
-            print("Đã lưu bản nháp. Tạm biệt!")
+            print("Đã thoát chương trình.")
             break
 
         else:
-            print(
-                "Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 6."
-            )
+            print("Lỗi: Vui lòng chọn chức năng từ 1 đến 6")
 
 
 if __name__ == "__main__":

@@ -1,113 +1,61 @@
+# PHÂN TÍCH – ZALO DRAFT UNDO CLI
 
-# PHÂN TÍCH - ZALO DRAFT UNDO CLI
+## 1. Phân tích chức năng
 
-## 1. Input / Output
+Chương trình mô phỏng việc soạn tin nhắn, cho phép thêm từ, xóa từ cuối, hoàn tác và làm lại.
 
 | Chức năng | Input | Output |
 |---|---|---|
-| Xem tin nhắn | Không | Nội dung tin nhắn |
-| Gõ một từ | Từ 1-20 ký tự, không có khoảng trắng | Thêm từ vào cuối |
-| Xóa từ cuối | Không | Từ bị xóa và tin nhắn mới |
-| Hoàn tác | Không | Khôi phục thao tác gần nhất |
-| Làm lại | Không | Thực hiện lại thao tác vừa hoàn tác |
+| Xem tin nhắn | Không | Hiển thị tin nhắn |
+| Gõ một từ | Từ cần thêm | Tin nhắn sau khi thêm |
+| Xóa từ cuối | Không | Tin nhắn sau khi xóa |
+| Hoàn tác | Không | Khôi phục thao tác trước |
+| Làm lại | Không | Thực hiện lại thao tác |
 | Thoát | Chọn 6 | Kết thúc chương trình |
 
-## 2. Các trường hợp đặc biệt
+Các trường hợp cần chú ý:
 
-- Gõ từ rỗng, có khoảng trắng hoặc dài hơn 20 ký tự: báo lỗi.
-- Xóa khi tin nhắn rỗng: báo "Tin nhắn đang trống".
-- Hoàn tác khi không còn thao tác: báo "Không có thao tác để hoàn tác".
-- Làm lại khi không còn thao tác: báo "Không có thao tác để làm lại".
-- Hoàn tác rồi gõ từ mới: xóa lịch sử Redo.
-- Tin nhắn rỗng hiển thị "(trống)".
-- Nhập sai menu: thông báo và yêu cầu nhập lại.
+- Không cho nhập từ rỗng, có khoảng trắng hoặc dài hơn 20 ký tự.
+- Không cho xóa khi tin nhắn trống.
+- Không Undo khi lịch sử hoàn tác rỗng.
+- Không Redo khi lịch sử làm lại rỗng.
+- Khi có thao tác mới sau Undo, phải xóa lịch sử Redo.
+- Khi tin nhắn không còn từ nào thì hiển thị `(trống)`.
 
-## 3. Thiết kế hai ngăn xếp
+## 2. Luồng xử lý
 
-Sử dụng hai Stack:
+1. Khởi tạo tin nhắn `Chào anh Hùng`.
+2. Tạo hai Stack là Undo và Redo.
+3. Người dùng chọn chức năng trên menu.
+4. Khi gõ hoặc xóa từ, lưu thao tác vào Undo và xóa Redo.
+5. Khi Undo, lấy thao tác gần nhất và đảo ngược nó.
+6. Khi Redo, thực hiện lại thao tác vừa Undo.
+7. Chọn 6 để kết thúc.
 
-- undo_stack: lưu thao tác để hoàn tác.
-- redo_stack: lưu thao tác đã hoàn tác.
+## 3. Minh họa hai ngăn xếp
 
-Quy tắc:
-- Gõ hoặc xóa: lưu vào undo_stack, xóa redo_stack.
-- Undo: lấy thao tác từ undo_stack, chuyển sang redo_stack.
-- Redo: lấy thao tác từ redo_stack, chuyển sang undo_stack.
+Quy ước: phần tử bên phải là đỉnh Stack.
 
-## 4. Mô phỏng hai ngăn xếp theo màn hình mẫu
+| Thao tác | Tin nhắn | Undo | Redo |
+|---|---|---|---|
+| Ban đầu | Chào anh Hùng | Rỗng | Rỗng |
+| Xóa Hùng | Chào anh | [Xóa Hùng] | Rỗng |
+| Gõ Lan | Chào anh Lan | [Xóa Hùng, Gõ Lan] | Rỗng |
+| Undo | Chào anh | [Xóa Hùng] | [Gõ Lan] |
 
-Ban đầu:
+Khi làm lại, thao tác Gõ Lan được lấy từ Redo và chuyển về Undo.
 
-Tin nhắn: Chào anh Hùng
-undo_stack: [gõ Chào, gõ anh, gõ Hùng]
-redo_stack: []
+## 4. Phân tích độ phức tạp
 
-Bước 1: Xóa Hùng
+Chương trình sử dụng list của Python để cài đặt Stack, với đỉnh nằm ở cuối danh sách.
 
-Tin nhắn: Chào anh
-undo_stack: [gõ Chào, gõ anh, gõ Hùng, xóa Hùng]
-redo_stack: []
+| Thao tác | Đỉnh ở cuối | Đỉnh ở đầu |
+|---|---|---|
+| Push | O(1) trung bình | O(n) |
+| Pop | O(1) | O(n) |
 
-Bước 2: Gõ Lan
+Đặt đỉnh ở cuối giúp thêm và lấy phần tử nhanh hơn vì không cần dịch chuyển các phần tử còn lại.
 
-Tin nhắn: Chào anh Lan
-undo_stack: [gõ Chào, gõ anh, gõ Hùng, xóa Hùng, gõ Lan]
-redo_stack: []
+## 5. Kết luận
 
-Bước 3: Hoàn tác gõ Lan
-
-Tin nhắn: Chào anh
-undo_stack: [gõ Chào, gõ anh, gõ Hùng, xóa Hùng]
-redo_stack: [gõ Lan]
-
-Bước 4: Hoàn tác xóa Hùng
-
-Tin nhắn: Chào anh Hùng
-undo_stack: [gõ Chào, gõ anh, gõ Hùng]
-redo_stack: [gõ Lan, xóa Hùng]
-
-## 5. Các trường hợp kiểm thử
-
-- Hoàn tác thao tác xóa: từ bị xóa được thêm lại cuối tin nhắn.
-- Thao tác mới sau Undo: lịch sử Redo bị xóa.
-- Hoàn tác hết: tin nhắn hiển thị "(trống)".
-- Hoàn tác tiếp khi rỗng: báo lỗi đúng.
-- Peek hai lần: trả về cùng phần tử, size không đổi.
-- Nhập sai: báo lỗi nhưng chương trình vẫn tiếp tục.
-
-## 6. Độ phức tạp Big-O
-
-Đặt đỉnh Stack ở cuối list:
-
-- push(): O(1) trung bình.
-- pop(): O(1).
-
-Nếu đặt đỉnh ở đầu list:
-
-- push(): O(n).
-- pop(): O(n).
-
-Vì phải dịch chuyển các phần tử còn lại khi thêm hoặc xóa ở đầu list.
-
-Do đó đặt đỉnh ở cuối list sẽ hiệu quả hơn.
-
-## 7. Luồng chương trình
-
-1. Khởi tạo Draft.
-2. Gõ Chào, anh, Hùng.
-3. Hiển thị menu.
-4. Nhận lựa chọn người dùng.
-5. Thực hiện chức năng tương ứng.
-6. Nếu nhập sai hoặc thao tác không hợp lệ, thông báo lỗi và quay lại menu.
-7. Chọn 6 để thoát.
-
-## 8. Kết luận
-
-Sử dụng hai ngăn xếp để quản lý Undo và Redo.
-
-Chương trình đảm bảo:
-- Hoàn tác đúng thao tác gần nhất.
-- Làm lại đúng thao tác vừa hoàn tác.
-- Thao tác mới xóa lịch sử Redo.
-- Kiểm tra dữ liệu nhập và ngăn xếp rỗng.
-- Các thao tác Stack tuân theo nguyên tắc LIFO.
+Hai Stack giúp quản lý lịch sử thao tác theo nguyên tắc LIFO (vào sau, ra trước). Nhờ đó, chương trình có thể Undo và Redo chính xác, đồng thời xử lý được trường hợp người dùng thay đổi nội dung sau khi hoàn tác.
